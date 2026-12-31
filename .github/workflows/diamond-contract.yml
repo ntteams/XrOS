@@ -38,6 +38,7 @@ jobs:
           diff -r --exclude=__pycache__ --exclude=README.md src/xros-installer-diamond packages/xros-installer/xros-installer-diamond
           python3 -B src/xros-installer-diamond/test_bridge_security.py
           python3 -B scripts/tests/test-diamond-config.py
+          python3 -B scripts/tests/test-install-postconditions.py
           python3 -B scripts/tests/test-raid-bridge.py
           bash scripts/tests/test-release-gate-siglevel.sh
           test -z "$(git status --porcelain -uall)"
