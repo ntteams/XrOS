@@ -7,6 +7,8 @@ on:
       - '.github/workflows/diamond-contract.yml'
       - 'src/xros-install'
       - 'src/xros-cli/**'
+      - 'src/xros-welcome-gui'
+      - 'src/dpk'
       - 'src/xros-install-gui-rs/**'
       - 'src/xros-installer-diamond/**'
       - 'packages/xros-installer/**'
@@ -70,3 +72,19 @@ jobs:
         run: |
           shellcheck --version
           shellcheck -S warning src/xros-install packages/xros-installer/xros-installer-launcher
+
+  qt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Exercise Qt without a live session
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/qt"
+          source "$RUNNER_TEMP/qt/bin/activate"
+          python -m pip install --only-binary=:all: PyQt6==6.7.1 PyQt6-Qt6==6.7.3 PyQt6-sip==13.8.0
+          timeout 45s python -B scripts/tests/test-desktop-qt.py
