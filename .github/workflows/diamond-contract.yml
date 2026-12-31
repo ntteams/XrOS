@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/diamond-contract.yml'
       - 'src/xros-install'
+      - 'src/xros-cli/**'
+      - 'src/xros-install-gui-rs/**'
       - 'src/xros-installer-diamond/**'
       - 'packages/xros-installer/**'
       - 'profile/airootfs/usr/local/**'
@@ -39,3 +41,31 @@ jobs:
           python3 -B scripts/tests/test-raid-bridge.py
           bash scripts/tests/test-release-gate-siglevel.sh
           test -z "$(git status --porcelain -uall)"
+
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check CLI and test the Rust installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustc --version
+          cargo --version
+          cargo check --locked --manifest-path src/xros-cli/Cargo.toml
+          cargo test --locked --manifest-path src/xros-install-gui-rs/Cargo.toml
+
+  shellcheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check installer and launcher
+        run: |
+          shellcheck --version
+          shellcheck -S warning src/xros-install packages/xros-installer/xros-installer-launcher
