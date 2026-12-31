@@ -14,6 +14,9 @@ on:
       - 'packages/xros-installer/**'
       - 'profile/airootfs/usr/local/**'
       - 'scripts/tests/**'
+      - 'scripts/build.sh'
+      - 'scripts/xros-build-env.sh'
+      - 'scripts/postprocess-bios-grub.sh'
       - 'scripts/check-siglevel-required.sh'
       - 'profile/**/pacman.conf'
   workflow_dispatch:
@@ -97,3 +100,20 @@ jobs:
           source "$RUNNER_TEMP/qt/bin/activate"
           python -m pip install --only-binary=:all: PyQt6==6.7.1 PyQt6-Qt6==6.7.3 PyQt6-sip==13.8.0
           timeout 45s python -B scripts/tests/test-desktop-qt.py
+
+  call-map:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Index commands in the installer and build scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GOBIN="$RUNNER_TEMP/audit-bin"
+          go install mvdan.cc/sh/v3/cmd/shfmt@v3.10.0
+          export PATH="$GOBIN:$PATH"
+          shfmt --version
+          python3 scripts/tests/shell-call-map.py src/xros-install scripts/build.sh scripts/xros-build-env.sh scripts/postprocess-bios-grub.sh
