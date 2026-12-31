@@ -1,0 +1,41 @@
+name: Diamond configuration
+on:
+  push:
+    branches: [audit/phase-a-diamond-tests, main]
+  pull_request:
+    paths:
+      - '.github/workflows/diamond-contract.yml'
+      - 'src/xros-install'
+      - 'src/xros-installer-diamond/**'
+      - 'packages/xros-installer/**'
+      - 'profile/airootfs/usr/local/**'
+      - 'scripts/tests/**'
+      - 'scripts/check-siglevel-required.sh'
+      - 'profile/**/pacman.conf'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check installer inputs and staged copies
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n src/xros-install
+          cmp src/xros-install packages/xros-installer/xros-install
+          cmp src/xros-install profile/airootfs/usr/local/bin/xros-install
+          cmp src/xros-installer-diamond/bridge.py profile/airootfs/usr/local/lib/xros-installer-diamond/bridge.py
+          diff -r --exclude=__pycache__ --exclude=README.md src/xros-installer-diamond packages/xros-installer/xros-installer-diamond
+          python3 -B src/xros-installer-diamond/test_bridge_security.py
+          python3 -B scripts/tests/test-diamond-config.py
+          python3 -B scripts/tests/test-raid-bridge.py
+          bash scripts/tests/test-release-gate-siglevel.sh
+          test -z "$(git status --porcelain -uall)"
